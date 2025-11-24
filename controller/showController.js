@@ -43,6 +43,63 @@ export const listShows = async (req, res) => {
 };
 
 /**
+ * GET /api/shows/by-mall-movie/:mallId/:movieId
+ * Returns shows grouped by hall for a specific mall and movie
+ */
+export const getShowsByMallMovie = async (req, res) => {
+  try {
+    const { mallId, movieId } = req.params;
+
+    if (!mallId || !movieId) {
+      return res.status(400).json({
+        success: false,
+        message: "mallId and movieId are required",
+      });
+    }
+
+    // Get today's date as default
+    const today = new Date().toISOString().split('T')[0];
+
+    // Find shows for the movie and populate hall
+    const shows = await Show.find({ movieId }).populate("hallId");
+
+    // Filter shows whose hall belongs to the requested mall
+    const filtered = shows.filter(
+      (s) => s.hallId && String(s.hallId.mallId) === String(mallId)
+    );
+
+    // Group shows by hall
+    const hallMap = {};
+    filtered.forEach((show) => {
+      const hallId = String(show.hallId._id);
+      if (!hallMap[hallId]) {
+        hallMap[hallId] = {
+          hallId: hallId,
+          hallName: show.hallId.name,
+          shows: [],
+        };
+      }
+      hallMap[hallId].shows.push({
+        _id: show._id,
+        time: show.time,
+        date: show.date,
+      });
+    });
+
+    // Convert to array and sort shows by time
+    const halls = Object.values(hallMap).map((hall) => ({
+      ...hall,
+      shows: hall.shows.sort((a, b) => a.time.localeCompare(b.time)),
+    }));
+
+    res.status(200).json({ success: true, halls });
+  } catch (err) {
+    console.error("getShowsByMallMovie:", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
  * GET /api/shows/:id/seats
  * Return show seatsStatus and hall seat metadata (to build seat grid)
  */

@@ -201,3 +201,40 @@ export const createBooking = async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+/**
+ * GET /api/bookings/user/:userId
+ * Get all bookings for a specific user with populated show, movie, and hall details
+ */
+export const getUserBookings = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    if (!userId) {
+      return res.status(400).json({ success: false, message: "userId is required" });
+    }
+
+    // Find all bookings for this user and populate show details
+    const bookings = await Booking.find({ userId })
+      .populate({
+        path: "showId",
+        populate: [
+          { path: "movieId", select: "title genre language poster" },
+          { path: "hallId", select: "name mallId", populate: { path: "mallId", select: "name location city" } }
+        ]
+      })
+      .sort({ createdAt: -1 }); // Most recent first
+
+    // Filter out bookings where show/movie was deleted
+    const validBookings = bookings.filter(b => b.showId && b.showId.movieId);
+
+    return res.status(200).json({
+      success: true,
+      bookings: validBookings,
+      count: validBookings.length
+    });
+
+  } catch (err) {
+    console.error("getUserBookings:", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
