@@ -11,6 +11,7 @@ import adminMallController from "./routes/adminMallRoutes.js";
 import adminHallRoutes from "./routes/adminHallRoutes.js";
 import adminShowRoutes from "./routes/adminShowRoutes.js";
 import adminBookingRoutes from "./routes/adminBookingRoutes.js";
+import adminMovieRoutes from "./routes/adminMovieRoutes.js";
 
 
 dotenv.config();
@@ -49,6 +50,8 @@ app.use("/api/admin/shows", adminShowRoutes);
 
 app.use("/api/admin/bookings", adminBookingRoutes);
 
+
+app.use("/api/admin/movies", adminMovieRoutes);
 
 
 const PORT = process.env.PORT || 5000;
